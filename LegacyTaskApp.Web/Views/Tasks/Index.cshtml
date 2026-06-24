@@ -1,0 +1,27 @@
+@model IEnumerable<LegacyTaskApp.Domain.Entities.TaskItem>
+@{
+    ViewData["Title"] = "My Tasks";
+}
+<h1>My Tasks</h1>
+@Html.ActionLink("Create New", "Create")
+|
+@Html.ActionLink("Export CSV", "ExportCsv")
+<table>
+    <tr>
+        <th>Title</th><th>Priority</th><th>Due Date</th><th>Completed</th><th>Actions</th>
+    </tr>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Name</td>
+            <td>@item.Priority</td>
+            <td>@item.DueDate?.ToString("yyyy-MM-dd")</td>
+            <td>@item.IsCompleted</td>
+            <td>
+                @Html.ActionLink("Details", "Details", new { id = item.Id }) |
+                @Html.ActionLink("Edit", "Edit", new { id = item.Id }) |
+                @Html.ActionLink("Delete", "Delete", new { id = item.Id })
+            </td>
+        </tr>
+    }
+</table>

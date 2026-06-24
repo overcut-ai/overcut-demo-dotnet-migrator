@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Create Task";
+}
+<h1>Create Task</h1>
+@using (Html.BeginForm("Create", "Tasks", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <div>
+        @Html.Label("title", "Title")
+        @Html.TextBox("title")
+        @Html.ValidationMessage("title")
+    </div>
+    <div>
+        @Html.Label("description", "Description")
+        @Html.TextArea("description")
+    </div>
+    <div>
+        @Html.Label("dueDate", "Due Date")
+        @Html.TextBox("dueDate", null, new { type = "date" })
+    </div>
+    <div>
+        @Html.Label("priority", "Priority")
+        @Html.DropDownList("priority", new SelectList(Enum.GetValues(typeof(LegacyTaskApp.Domain.Enums.Priority))))
+    </div>
+    <input type="submit" value="Create" />
+}
+@Html.ActionLink("Back to List", "Index")

@@ -1,0 +1,15 @@
+@model LegacyTaskApp.Domain.Entities.TaskItem
+@{
+    ViewData["Title"] = "Task Details";
+}
+<h1>Task Details</h1>
+<dl>
+    <dt>Title</dt><dd>@Model.Name</dd>
+    <dt>Description</dt><dd>@Model.Description</dd>
+    <dt>Due Date</dt><dd>@Model.DueDate?.ToString("yyyy-MM-dd")</dd>
+    <dt>Priority</dt><dd>@Model.Priority</dd>
+    <dt>Completed</dt><dd>@Model.IsCompleted</dd>
+    <dt>Created</dt><dd>@Model.CreatedAt</dd>
+</dl>
+@Html.ActionLink("Edit", "Edit", new { id = Model.Id }) |
+@Html.ActionLink("Back to List", "Index")

@@ -1,0 +1,13 @@
+@model LegacyTaskApp.Domain.Entities.TaskItem
+@{
+    ViewData["Title"] = "Delete Task";
+}
+<h1>Delete Task</h1>
+<p>Are you sure you want to delete task: <strong>@Model.Name</strong>?</p>
+@using (Html.BeginForm("Delete", "Tasks", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.Hidden("id", Model.Id)
+    <input type="submit" value="Delete" />
+}
+@Html.ActionLink("Back to List", "Index")

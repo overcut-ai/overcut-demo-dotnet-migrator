@@ -1,0 +1,33 @@
+@model LegacyTaskApp.Domain.Entities.TaskItem
+@{
+    ViewData["Title"] = "Edit Task";
+}
+<h1>Edit Task</h1>
+@using (Html.BeginForm("Edit", "Tasks", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <div>
+        @Html.LabelFor(m => m.Name, "Title")
+        @Html.TextBoxFor(m => m.Name)
+        @Html.ValidationMessageFor(m => m.Name)
+    </div>
+    <div>
+        @Html.LabelFor(m => m.Description)
+        @Html.TextAreaFor(m => m.Description)
+    </div>
+    <div>
+        @Html.LabelFor(m => m.DueDate, "Due Date")
+        @Html.TextBoxFor(m => m.DueDate, new { type = "date" })
+    </div>
+    <div>
+        @Html.LabelFor(m => m.Priority)
+        @Html.DropDownListFor(m => m.Priority, new SelectList(Enum.GetValues(typeof(LegacyTaskApp.Domain.Enums.Priority))))
+    </div>
+    <div>
+        @Html.LabelFor(m => m.IsCompleted, "Completed")
+        @Html.CheckBoxFor(m => m.IsCompleted)
+    </div>
+    <input type="submit" value="Save" />
+}
+@Html.ActionLink("Back to List", "Index")

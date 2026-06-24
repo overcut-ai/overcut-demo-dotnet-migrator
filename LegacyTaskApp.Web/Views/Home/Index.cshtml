@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Home";
+}
+<h1>Welcome to LegacyTaskApp</h1>
+<p>A legacy .NET 3.1 task management application.</p>
+@if (User.Identity.IsAuthenticated)
+{
+    <p>@Html.ActionLink("Go to My Tasks", "Index", "Tasks")</p>
+}
+else
+{
+    <p>@Html.ActionLink("Login", "Login", "Account") or @Html.ActionLink("Register", "Register", "Account")</p>
+}

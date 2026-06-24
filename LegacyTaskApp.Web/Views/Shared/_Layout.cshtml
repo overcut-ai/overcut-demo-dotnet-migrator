@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LegacyTaskApp</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <nav>
+        @Html.ActionLink("Home", "Index", "Home") |
+        @if (User.Identity.IsAuthenticated)
+        {
+            @Html.ActionLink("My Tasks", "Index", "Tasks")
+            <text> | </text>
+            @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { style = "display:inline" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="submit" value="Logout" />
+            }
+        }
+        else
+        {
+            @Html.ActionLink("Login", "Login", "Account")
+            <text> | </text>
+            @Html.ActionLink("Register", "Register", "Account")
+        }
+    </nav>
+    <div>
+        @RenderBody()
+    </div>
+</body>
+</html>
