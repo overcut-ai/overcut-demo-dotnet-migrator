@@ -18,7 +18,7 @@ namespace LegacyTaskApp.Domain.Services
         public static bool ValidatePriority(int priority) =>
             Enum.IsDefined(typeof(Priority), priority);
 
-        public static bool ValidateDescription(string description) =>
+        public static bool ValidateDescription(string? description) =>
             description == null || description.Length <= 2000;
 
         public static IEnumerable<string> GetValidationErrors(TaskItem task)

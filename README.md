@@ -1,12 +1,12 @@
-# LegacyTaskApp — .NET 3.1 Migration Demo
+# LegacyTaskApp — .NET 8 Migration Demo
 
-A deliberately crafted legacy .NET 3.1 multi-project solution that serves as a test harness for AI-driven migration agents upgrading .NET 3.1 applications to .NET 8.
+A deliberately crafted legacy multi-project application that has been migrated from .NET Core 3.1 to .NET 8. It serves as a test harness for AI-driven migration agents and for validating common .NET 3.1 → .NET 8 upgrade pitfalls.
 
 ---
 
 ## Prerequisites
 
-- [.NET 3.1 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/3.1) (version 3.1.426, pinned via `global.json`)
+- [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) compatible with `global.json`
 - [Docker](https://docs.docker.com/get-docker/)
 - [Docker Compose](https://docs.docker.com/compose/install/)
 
@@ -23,13 +23,13 @@ docker compose up -d
 **2. Restore NuGet packages**
 
 ```bash
-dotnet restore
+dotnet restore dotnet3-migration-demo.sln
 ```
 
 **3. Build the solution**
 
 ```bash
-dotnet build
+dotnet build dotnet3-migration-demo.sln
 ```
 
 **4. Run the web application**
@@ -38,40 +38,39 @@ dotnet build
 dotnet run --project LegacyTaskApp.Web
 ```
 
-The app will be available at `https://localhost:5001` (or `http://localhost:5000`).
+The app will be available at the URLs printed by `dotnet run`.
 
 ---
 
-## Known Pitfalls
+## Migration Notes
 
-The following patterns are **intentionally embedded** in this codebase. Each one will break or require manual intervention during a .NET 3.1 → .NET 8 upgrade.
+The repository now targets `net8.0` across the domain, data, web, and test projects. The web app uses the .NET 8 minimal hosting model in `Program.cs`, while preserving MVC, Razor Pages, ASP.NET Core Identity, and Newtonsoft.Json formatting behavior.
 
-1. **Startup.cs (IHostBuilder pattern)** — `Program.cs` uses `Host.CreateDefaultBuilder` and `UseStartup<Startup>()`, a hosting model removed in .NET 6+ in favour of the minimal hosting API.
+The repository uses the standard `dotnet3-migration-demo.sln` solution file for .NET SDK tooling. The prior `.slnx` file was removed because this environment's .NET 8 SDK could not reliably process the repository's XML `.slnx` format.
 
-2. **Newtonsoft.Json (global formatter)** — `AddNewtonsoftJson()` replaces the default `System.Text.Json` formatter globally, so migrating to .NET 8 requires explicitly keeping the package or migrating all `[JsonProperty]`/`[JsonIgnore]` attributes to their STJ equivalents.
+Local SQL Server and MongoDB dependencies are still provided by `docker-compose.yml`. The local SQL Server connection string includes development-only trust/encryption settings suitable for the included Docker SQL Server instance.
 
-3. **Synchronous middleware (AllowSynchronousIO)** — `RequestLoggingMiddleware` uses a synchronous `Invoke(HttpContext)` signature, which throws at runtime in .NET 8 because `AllowSynchronousIO` defaults to `false`.
+---
 
-4. **EF Core 3.x patterns** — `AppDbContext` uses `HasAlternateKey`, `HasConversion<string>()` for enums, and `EnsureCreated()` in the repository constructor — all patterns that changed behaviour or were superseded in EF Core 5+.
+## Known Pitfalls Preserved or Addressed
 
-5. **MongoDB.Driver 2.x** — `MongoDbContext` uses the static `BsonClassMap.RegisterClassMap<T>` registration pattern and the `Find(FilterDefinition<T>)` builder syntax, both of which have breaking changes in MongoDB.Driver 3.x.
+The following patterns were intentionally embedded in the original codebase and are documented in `Knowledgebase.md`:
 
-6. **God class (TaskManagerService)** — `TaskManagerService` violates the Single Responsibility Principle by bundling task CRUD, user management, validation, notification formatting, and CSV export into a single 16-method class.
-
-7. **Service Locator** — The static `ServiceLocator` class holds a reference to `IServiceProvider` and is called directly in `TasksController.ExportCsv`, bypassing the DI container entirely.
-
-8. **Static helpers (TaskValidator / DateHelper)** — Business logic lives in static classes that cannot be injected, substituted, or mocked, making the code hard to test and inflexible.
-
-9. **Deep inheritance** — `TaskItem` sits at the bottom of a four-level chain (`BaseEntity` → `AuditableEntity` → `NamedEntity` → `TaskItem`), creating fragile base-class coupling where composition would be more appropriate.
-
-10. **Hard-coded secrets** — SQL Server and MongoDB connection strings, including the SA password, are stored as plain literals in `appsettings.json` with no environment variable overrides or secrets management.
+1. **Startup.cs / IHostBuilder pattern** — migrated to .NET 8 minimal hosting in `Program.cs`.
+2. **Newtonsoft.Json global formatter** — deliberately preserved with `Microsoft.AspNetCore.Mvc.NewtonsoftJson` 8.x so existing Newtonsoft attributes keep working.
+3. **Synchronous middleware** — migrated to async `InvokeAsync` middleware.
+4. **EF Core 3.x patterns** — EF packages upgraded to 8.x; repository constructor schema creation side effects removed; enum conversion kept explicit.
+5. **MongoDB.Driver 2.x** — upgraded to a .NET 8-compatible 2.x driver and made BSON class-map registration idempotent/thread-safe.
+6. **Service Locator / static helpers / god class / inheritance depth** — still intentionally present as architectural migration-test fixtures unless directly required for .NET 8 compatibility.
+7. **Hard-coded local development secrets** — still present as local Docker defaults; do not use these values in production.
 
 ---
 
 ## Running Tests
 
-```bash
-dotnet test
-```
+The migration workflow delegates test execution to QA. When validating locally, run tests only after starting the data layer as required by the workflow:
 
-All tests target .NET 3.1 and use xUnit with the EF Core InMemory provider. Zero failures are expected on a clean .NET 3.1 SDK installation.
+```bash
+docker compose up -d
+dotnet test dotnet3-migration-demo.sln
+```

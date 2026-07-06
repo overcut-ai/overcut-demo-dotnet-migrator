@@ -42,8 +42,8 @@ namespace LegacyTaskApp.Data.Services
             return _context.TaskItems.FirstOrDefault(t => t.Id == id);
         }
 
-        public TaskItem CreateTask(string title, string description,
-            DateTime? dueDate, Priority priority, string ownerId)
+        public TaskItem CreateTask(string title, string? description,
+            DateTime? dueDate, Priority priority, string? ownerId)
         {
             var task = new TaskItem
             {
@@ -52,6 +52,7 @@ namespace LegacyTaskApp.Data.Services
                 DueDate     = dueDate,
                 Priority    = priority,
                 OwnerId     = ownerId,
+                CreatedBy   = ownerId,
                 IsCompleted = false,
                 Slug        = title?.ToLowerInvariant().Replace(' ', '-')
             };

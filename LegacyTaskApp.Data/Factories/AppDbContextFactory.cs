@@ -9,9 +9,9 @@ namespace LegacyTaskApp.Data.Factories
         public AppDbContext CreateDbContext(string[] args)
         {
             var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-            // Pitfall: connection string hard-coded for CLI (Req 19)
             optionsBuilder.UseSqlServer(
-                "Server=localhost,1433;Database=LegacyTaskDb;User Id=sa;Password=YourStrong!Passw0rd;");
+                Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection") ??
+                "Server=localhost,1433;Database=LegacyTaskDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;Encrypt=False;");
             return new AppDbContext(optionsBuilder.Options);
         }
     }

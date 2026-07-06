@@ -5,12 +5,12 @@ namespace LegacyTaskApp.Domain.Entities
     public class TaskItem : NamedEntity
     {
         public string Title => Name;
-        public string Description { get; set; }
+        public string? Description { get; set; }
         public DateTime? DueDate { get; set; }
         public Priority Priority { get; set; }
         public bool IsCompleted { get; set; }
-        public string OwnerId { get; set; }
-        public AppUser Owner { get; set; }
+        public string? OwnerId { get; set; }
+        public AppUser? Owner { get; set; }
 
         public override string GetEntityType() => nameof(TaskItem);
         public override string GetDisplayName() => $"[{Priority}] {Name}";
