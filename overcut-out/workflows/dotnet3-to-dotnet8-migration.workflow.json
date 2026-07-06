@@ -5,23 +5,29 @@
     "priority": 50,
     "timeoutMs": 7200000,
     "statusUpdateMethod": "comment",
-    "defaultModelKey": "<workspace-default>",
+    "defaultModelKey": "azure-openai-gpt-5.5",
     "triggers": [
-      { "event": "manual" }
+      {
+        "event": "manual",
+        "slashCommand": {
+          "command": "",
+          "requireMention": false
+        }
+      }
     ],
     "steps": [
-      {
-        "id": "identify",
-        "name": "Identify target repo",
-        "action": "repo.identify",
-        "params": {},
-        "stepMaxDurationMinutes": 5
-      },
       {
         "id": "clone",
         "name": "Clone repo",
         "action": "git.clone",
-        "params": {},
+        "params": {
+          "branch": "",
+          "cloneOptions": {
+            "depth": 1,
+            "singleBranch": true
+          },
+          "repoFullName": "overcut-ai/overcut-demo-dotnet-migrator"
+        },
         "stepMaxDurationMinutes": 5
       },
       {
@@ -29,28 +35,65 @@
         "name": "Research migration pitfalls",
         "action": "agent.run",
         "instruction": "Research the known issues and common patterns when migrating .NET Core 3.1 to .NET 8 (official migration guides, breaking-change lists, community-reported pitfalls). Save the findings into Knowledgebase.md at the repository root, one entry per pitfall with symptom, cause, and fix, so the migration step can consult it.",
-        "params": { "agent": "dotnet-migration-engineer" },
+        "params": {
+          "agentId": "cmr9nxjnr00k8r88gi1iiozif",
+          "agentEngine": "overcut"
+        },
         "stepMaxDurationMinutes": 20
       },
       {
         "id": "migrate-and-verify",
         "name": "Migrate to .NET 8 and verify",
         "action": "agent.session",
-        "instruction": "Migrate the cloned .NET Core 3.1 solution to .NET 8. The dotnet-migration-engineer upgrades the SDK, NuGet packages, and code per its migration playbook and the Knowledgebase.md produced by the research step, appending any newly discovered pitfalls to Knowledgebase.md. The dotnet-migration-qa agent then runs the test suite against the docker-compose data layer and reports failures. Iterate - engineer fixes, QA re-runs - until the full test suite passes on .NET 8 with zero failures. The engineer must not run tests; the QA agent must not change code.",
+        "instruction": "Migrate the cloned .NET Core 3.1 solution to .NET 8. The dotnet-migration-engineer upgrades the SDK, NuGet packages, and code per its migration playbook and the Knowledgebase.md produced by the research step, appending any newly discovered pitfalls to Knowledgebase.md. The dotnet-migration-qa agent then runs the test suite against the docker-compose data layer and reports failures. Iterate - engineer fixes, QA re-runs - until the full test suite passes on .NET 8 with zero failures. The engineer must not run tests; the QA agent must not change code.\n\nAt the end, your final output MUST state clearly one of:\n- 'MIGRATION APPROVED' - the QA agent confirmed the full test suite passes on .NET 8 with zero failures, followed by a summary of all changes made (SDK/TargetFramework updates, NuGet package upgrades, code pattern fixes, Knowledgebase.md additions) and the final QA test results.\n- 'MIGRATION NOT APPROVED' - the migration could not be completed with passing tests, followed by the reason and current state.",
         "params": {
-          "agents": ["dotnet-migration-engineer", "dotnet-migration-qa"]
+          "goal": "Coordinate the .NET 3.1 to .NET 8 migration: the engineer migrates SDK, packages, and code; the QA agent verifies by running the test suite; iterate until all tests pass on .NET 8 with zero failures.",
+          "agentIds": [
+            "cmr9nxjnr00k8r88gi1iiozif",
+            "cmr9nxjoq00k9r88gzem7zwxw"
+          ],
+          "agentEngine": "overcut",
+          "exitCriteria": {
+            "timeLimit": {
+              "maxDurationMinutes": 90
+            }
+          }
         },
         "stepMaxDurationMinutes": 90
+      },
+      {
+        "id": "create-pr",
+        "name": "Create migration PR",
+        "action": "agent.run",
+        "instruction": "Create a pull request with the completed .NET 8 migration - but ONLY if the previous step approved it.\n\n## Gate - check for approval first\n\nBelow is the output of the migrate-and-verify step:\n\n```\n{{outputs.migrate-and-verify.message}}\n```\n\nIf it does NOT clearly state 'MIGRATION APPROVED' (i.e. the QA agent confirmed the full test suite passes on .NET 8 with zero failures), output 'Skipping PR creation - migration was not approved as successful' together with the stated reason, and STOP. Do not create a branch, commit, or PR.\n\n## If approved - create the PR\n\n1. In the cloned repository workspace, run `git status` and review all changes produced by the migration.\n2. Create a new branch named `migration/dotnet8` from the current branch.\n3. Stage and commit ALL migration changes, including Knowledgebase.md, with the commit message: `Migrate solution from .NET Core 3.1 to .NET 8`.\n4. Push the branch to the remote.\n5. Open a pull request against the repository's default branch with:\n   - Title: `Migrate from .NET Core 3.1 to .NET 8`\n   - A detailed description containing: a summary of the migration (SDK and TargetFramework updates, NuGet package upgrades, code changes per known pitfall - hosting model, JSON serialization, middleware, EF Core, MongoDB driver, etc.), the QA verification results (test suite passing on .NET 8 with zero failures), and any new pitfalls added to Knowledgebase.md during this run.\n6. Output the PR URL and a one-paragraph summary.",
+        "params": {
+          "agentId": "cmr9nxjnr00k8r88gi1iiozif",
+          "agentEngine": "overcut"
+        },
+        "stepMaxDurationMinutes": 15
       }
     ],
     "flow": [
-      { "from": "identify", "to": "clone" },
-      { "from": "clone", "to": "research" },
-      { "from": "research", "to": "migrate-and-verify" }
+      {
+        "from": "",
+        "to": "clone"
+      },
+      {
+        "from": "clone",
+        "to": "research"
+      },
+      {
+        "from": "research",
+        "to": "migrate-and-verify"
+      },
+      {
+        "from": "migrate-and-verify",
+        "to": "create-pr"
+      }
     ]
   },
   "agentRefs": {
-    "dotnet-migration-engineer": "dotnet-migration-engineer",
-    "dotnet-migration-qa": "dotnet-migration-qa"
+    "cmr9nxjnr00k8r88gi1iiozif": "dotnet-migration-engineer",
+    "cmr9nxjoq00k9r88gzem7zwxw": "dotnet-migration-qa"
   }
 }
