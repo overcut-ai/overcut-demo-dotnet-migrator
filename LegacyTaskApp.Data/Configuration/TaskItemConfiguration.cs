@@ -13,7 +13,8 @@ namespace LegacyTaskApp.Data.Configuration
         {
             builder.ToTable("TaskItems");
             builder.Property(t => t.Name).IsRequired().HasMaxLength(200);
-            builder.Property(t => t.Description).HasMaxLength(2000);
+            builder.Property(t => t.Description).IsRequired(false).HasMaxLength(2000);
+            builder.Property(t => t.CreatedBy).IsRequired(false);
         }
 
         // Business logic in a data configuration class — mixed concerns pitfall
