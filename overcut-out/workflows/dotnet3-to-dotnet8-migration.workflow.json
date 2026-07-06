@@ -1,0 +1,56 @@
+{
+  "name": "dotnet3-to-dotnet8-migration",
+  "definition": {
+    "name": "dotnet3-to-dotnet8-migration",
+    "priority": 50,
+    "timeoutMs": 7200000,
+    "statusUpdateMethod": "comment",
+    "defaultModelKey": "<workspace-default>",
+    "triggers": [
+      { "event": "manual" }
+    ],
+    "steps": [
+      {
+        "id": "identify",
+        "name": "Identify target repo",
+        "action": "repo.identify",
+        "params": {},
+        "stepMaxDurationMinutes": 5
+      },
+      {
+        "id": "clone",
+        "name": "Clone repo",
+        "action": "git.clone",
+        "params": {},
+        "stepMaxDurationMinutes": 5
+      },
+      {
+        "id": "research",
+        "name": "Research migration pitfalls",
+        "action": "agent.run",
+        "instruction": "Research the known issues and common patterns when migrating .NET Core 3.1 to .NET 8 (official migration guides, breaking-change lists, community-reported pitfalls). Save the findings into Knowledgebase.md at the repository root, one entry per pitfall with symptom, cause, and fix, so the migration step can consult it.",
+        "params": { "agent": "dotnet-migration-engineer" },
+        "stepMaxDurationMinutes": 20
+      },
+      {
+        "id": "migrate-and-verify",
+        "name": "Migrate to .NET 8 and verify",
+        "action": "agent.session",
+        "instruction": "Migrate the cloned .NET Core 3.1 solution to .NET 8. The dotnet-migration-engineer upgrades the SDK, NuGet packages, and code per its migration playbook and the Knowledgebase.md produced by the research step, appending any newly discovered pitfalls to Knowledgebase.md. The dotnet-migration-qa agent then runs the test suite against the docker-compose data layer and reports failures. Iterate - engineer fixes, QA re-runs - until the full test suite passes on .NET 8 with zero failures. The engineer must not run tests; the QA agent must not change code.",
+        "params": {
+          "agents": ["dotnet-migration-engineer", "dotnet-migration-qa"]
+        },
+        "stepMaxDurationMinutes": 90
+      }
+    ],
+    "flow": [
+      { "from": "identify", "to": "clone" },
+      { "from": "clone", "to": "research" },
+      { "from": "research", "to": "migrate-and-verify" }
+    ]
+  },
+  "agentRefs": {
+    "dotnet-migration-engineer": "dotnet-migration-engineer",
+    "dotnet-migration-qa": "dotnet-migration-qa"
+  }
+}
