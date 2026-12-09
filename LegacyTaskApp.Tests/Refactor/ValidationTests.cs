@@ -26,6 +26,17 @@ namespace LegacyTaskApp.Tests.Refactor
         }
 
         [Fact]
+        public void Constructor_WithNullValidationService_ThrowsArgumentNullException()
+        {
+            using var context = CreateContext();
+
+            var exception = Assert.Throws<ArgumentNullException>(
+                () => new TaskManagerService(context, null, null));
+
+            Assert.Equal("validationService", exception.ParamName);
+        }
+
+        [Fact]
         public void ValidateTask_WithInjectedValidationService_ForwardsTaskAndReturnsResult()
         {
             using var context = CreateContext();

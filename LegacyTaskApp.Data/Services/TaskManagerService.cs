@@ -32,7 +32,7 @@ namespace LegacyTaskApp.Data.Services
         {
             _context            = context;
             _mongoContext       = mongoContext;
-            _validationService   = validationService;
+            _validationService   = validationService ?? throw new ArgumentNullException(nameof(validationService));
         }
 
         // ── Task CRUD ─────────────────────────────────────────────────────────────────
