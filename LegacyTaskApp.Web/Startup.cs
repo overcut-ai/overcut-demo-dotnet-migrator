@@ -1,4 +1,5 @@
 using LegacyTaskApp.Data.Context;
+using LegacyTaskApp.Data.Modern.Users;
 using LegacyTaskApp.Data.Services;
 using LegacyTaskApp.Domain.Entities;
 using LegacyTaskApp.Web.Infrastructure;
@@ -38,6 +39,8 @@ namespace LegacyTaskApp.Web
 
             // Pitfall: Newtonsoft.Json as global formatter — STJ is default in .NET 8 (Req 7.1)
             services.AddControllersWithViews().AddNewtonsoftJson();
+
+            services.AddScoped<IUsersService, UsersService>();
 
             // Pitfall: concrete type registration, no interface — untestable (Req 16.2)
             services.AddScoped<TaskManagerService>();

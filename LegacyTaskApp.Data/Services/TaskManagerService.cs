@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using LegacyTaskApp.Data.Context;
+using LegacyTaskApp.Data.Modern.Users;
 using LegacyTaskApp.Domain.Entities;
 using LegacyTaskApp.Domain.Enums;
 using LegacyTaskApp.Domain.Services;
@@ -20,11 +21,13 @@ namespace LegacyTaskApp.Data.Services
         private readonly AppDbContext _context;
         // Pitfall (Req 11.2): also coupled to MongoDB context — mixed data-store logic in one class
         private readonly MongoDbContext _mongoContext;
+        private readonly IUsersService _usersService;
 
-        public TaskManagerService(AppDbContext context, MongoDbContext mongoContext)
+        public TaskManagerService(AppDbContext context, MongoDbContext mongoContext, IUsersService usersService)
         {
             _context      = context;
             _mongoContext = mongoContext;
+            _usersService = usersService;
         }
 
         // ── Task CRUD ─────────────────────────────────────────────────────────────────
@@ -89,31 +92,17 @@ namespace LegacyTaskApp.Data.Services
 
         public AppUser GetUser(string userId)
         {
-            return _context.Users.FirstOrDefault(u => u.Id == userId);
+            return _usersService.GetUser(userId);
         }
 
         public void UpdateUserDisplayName(string userId, string name)
         {
-            var user = GetUser(userId);
-            if (user != null)
-            {
-                user.DisplayName = name;
-                _context.Users.Update(user);
-                _context.SaveChanges();
-            }
+            _usersService.UpdateUserDisplayName(userId, name);
         }
 
         public void DeactivateUser(string userId)
         {
-            var user = GetUser(userId);
-            if (user != null)
-            {
-                // Pitfall: direct field mutation — no domain event or audit trail through proper channel
-                user.LockoutEnabled = true;
-                user.LockoutEnd     = DateTimeOffset.MaxValue;
-                _context.Users.Update(user);
-                _context.SaveChanges();
-            }
+            _usersService.DeactivateUser(userId);
         }
 
         // ── Validation ────────────────────────────────────────────────────────────────
@@ -129,9 +118,7 @@ namespace LegacyTaskApp.Data.Services
 
         public bool ValidateUser(AppUser user)
         {
-            return user != null &&
-                   !string.IsNullOrWhiteSpace(user.Email) &&
-                   !string.IsNullOrWhiteSpace(user.UserName);
+            return _usersService.ValidateUser(user);
         }
 
         // ── Notification Formatting ───────────────────────────────────────────────────

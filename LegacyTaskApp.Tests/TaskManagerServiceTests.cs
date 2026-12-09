@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using LegacyTaskApp.Data.Context;
+using LegacyTaskApp.Data.Modern.Users;
 using LegacyTaskApp.Data.Services;
 using LegacyTaskApp.Domain.Entities;
 using LegacyTaskApp.Domain.Enums;
@@ -38,7 +39,7 @@ namespace LegacyTaskApp.Tests
         {
             // MongoDbContext is intentionally null — its constructor requires IConfiguration
             // and no tested method in this suite invokes it.
-            return new TaskManagerService(context, null);
+            return new TaskManagerService(context, null, new UsersService(context));
         }
 
         // ── 1. CreateTask_WithValidData_PersistsToDatabase ────────────────────────────
