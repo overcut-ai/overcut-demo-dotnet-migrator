@@ -5,6 +5,7 @@ using System.Text;
 using LegacyTaskApp.Data.Context;
 using LegacyTaskApp.Domain.Entities;
 using LegacyTaskApp.Domain.Enums;
+using LegacyTaskApp.Data.Modern.Validation;
 using LegacyTaskApp.Domain.Services;
 
 namespace LegacyTaskApp.Data.Services
@@ -20,11 +21,18 @@ namespace LegacyTaskApp.Data.Services
         private readonly AppDbContext _context;
         // Pitfall (Req 11.2): also coupled to MongoDB context — mixed data-store logic in one class
         private readonly MongoDbContext _mongoContext;
+        private readonly ITaskValidationService _validationService;
 
         public TaskManagerService(AppDbContext context, MongoDbContext mongoContext)
+            : this(context, mongoContext, new TaskValidationService())
         {
-            _context      = context;
-            _mongoContext = mongoContext;
+        }
+
+        public TaskManagerService(AppDbContext context, MongoDbContext mongoContext, ITaskValidationService validationService)
+        {
+            _context            = context;
+            _mongoContext       = mongoContext;
+            _validationService   = validationService ?? throw new ArgumentNullException(nameof(validationService));
         }
 
         // ── Task CRUD ─────────────────────────────────────────────────────────────────
@@ -121,17 +129,12 @@ namespace LegacyTaskApp.Data.Services
 
         public bool ValidateTask(TaskItem task)
         {
-            // Pitfall: static calls to TaskValidator and DateHelper — untestable via DI
-            return TaskValidator.ValidateTitle(task.Name) &&
-                   TaskValidator.ValidateDueDate(task.DueDate) &&
-                   TaskValidator.ValidatePriority((int)task.Priority);
+            return _validationService.ValidateTask(task);
         }
 
         public bool ValidateUser(AppUser user)
         {
-            return user != null &&
-                   !string.IsNullOrWhiteSpace(user.Email) &&
-                   !string.IsNullOrWhiteSpace(user.UserName);
+            return _validationService.ValidateUser(user);
         }
 
         // ── Notification Formatting ───────────────────────────────────────────────────
