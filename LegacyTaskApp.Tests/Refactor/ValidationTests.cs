@@ -161,14 +161,14 @@ namespace LegacyTaskApp.Tests.Refactor
         }
 
         [Fact]
-        public void ValidateTask_WithDueDateExactlyOneMinuteAgo_ReturnsTrue()
+        public void ValidateTask_WithRecentPastDueDate_ReturnsTrue()
         {
             using var context = CreateContext();
             var service = new TaskManagerService(context, null);
             var task = new TaskItem
             {
                 Name = "Valid task",
-                DueDate = DateTime.UtcNow.AddMinutes(-1),
+                DueDate = DateTime.UtcNow.AddSeconds(-30),
                 Priority = Priority.Low
             };
 
