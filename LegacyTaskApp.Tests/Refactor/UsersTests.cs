@@ -1,8 +1,10 @@
 using System;
 using LegacyTaskApp.Data.Context;
 using LegacyTaskApp.Data.Modern.Users;
+using LegacyTaskApp.Data.Services;
 using LegacyTaskApp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using Xunit;
 
 namespace LegacyTaskApp.Tests.Refactor
@@ -20,6 +22,60 @@ namespace LegacyTaskApp.Tests.Refactor
         private static IUsersService CreateService(AppDbContext context)
         {
             return new UsersService(context);
+        }
+
+        [Fact]
+        public void TaskManagerService_GetUser_DelegatesToUsersService()
+        {
+            using var context = CreateContext();
+            var usersService = new Mock<IUsersService>();
+            var expected = new AppUser { Id = "user-1" };
+            usersService.Setup(service => service.GetUser("user-1")).Returns(expected);
+            var service = new TaskManagerService(context, null, usersService.Object);
+
+            var result = service.GetUser("user-1");
+
+            Assert.Same(expected, result);
+            usersService.Verify(mock => mock.GetUser("user-1"), Times.Once);
+        }
+
+        [Fact]
+        public void TaskManagerService_UpdateUserDisplayName_DelegatesToUsersService()
+        {
+            using var context = CreateContext();
+            var usersService = new Mock<IUsersService>();
+            var service = new TaskManagerService(context, null, usersService.Object);
+
+            service.UpdateUserDisplayName("user-1", "New Name");
+
+            usersService.Verify(mock => mock.UpdateUserDisplayName("user-1", "New Name"), Times.Once);
+        }
+
+        [Fact]
+        public void TaskManagerService_DeactivateUser_DelegatesToUsersService()
+        {
+            using var context = CreateContext();
+            var usersService = new Mock<IUsersService>();
+            var service = new TaskManagerService(context, null, usersService.Object);
+
+            service.DeactivateUser("user-1");
+
+            usersService.Verify(mock => mock.DeactivateUser("user-1"), Times.Once);
+        }
+
+        [Fact]
+        public void TaskManagerService_ValidateUser_DelegatesToUsersService()
+        {
+            using var context = CreateContext();
+            var usersService = new Mock<IUsersService>();
+            var user = new AppUser { Id = "user-1" };
+            usersService.Setup(mock => mock.ValidateUser(user)).Returns(true);
+            var service = new TaskManagerService(context, null, usersService.Object);
+
+            var result = service.ValidateUser(user);
+
+            Assert.True(result);
+            usersService.Verify(mock => mock.ValidateUser(user), Times.Once);
         }
 
         [Fact]
