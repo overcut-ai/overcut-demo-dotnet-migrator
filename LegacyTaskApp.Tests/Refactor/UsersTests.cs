@@ -11,12 +11,16 @@ namespace LegacyTaskApp.Tests.Refactor
 {
     public class UsersTests
     {
-        private static AppDbContext CreateContext()
+        private static DbContextOptions<AppDbContext> CreateOptions()
         {
-            var options = new DbContextOptionsBuilder<AppDbContext>()
+            return new DbContextOptionsBuilder<AppDbContext>()
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
-            return new AppDbContext(options);
+        }
+
+        private static AppDbContext CreateContext()
+        {
+            return new AppDbContext(CreateOptions());
         }
 
         private static IUsersService CreateService(AppDbContext context)
@@ -129,15 +133,18 @@ namespace LegacyTaskApp.Tests.Refactor
         [Fact]
         public void UpdateUserDisplayName_WithExistingUser_UpdatesDisplayName()
         {
-            using var context = CreateContext();
-            var service = CreateService(context);
+            var options = CreateOptions();
+            using (var context = new AppDbContext(options))
+            {
+                var service = CreateService(context);
+                context.Users.Add(new AppUser { Id = "user-1", UserName = "alice", Email = "alice@example.com", DisplayName = "Old Name" });
+                context.SaveChanges();
 
-            context.Users.Add(new AppUser { Id = "user-1", UserName = "alice", Email = "alice@example.com", DisplayName = "Old Name" });
-            context.SaveChanges();
+                service.UpdateUserDisplayName("user-1", "New Name");
+            }
 
-            service.UpdateUserDisplayName("user-1", "New Name");
-
-            var updated = service.GetUser("user-1");
+            using var verificationContext = new AppDbContext(options);
+            var updated = verificationContext.Users.Find("user-1");
             Assert.NotNull(updated);
             Assert.Equal("New Name", updated.DisplayName);
         }
@@ -185,15 +192,18 @@ namespace LegacyTaskApp.Tests.Refactor
         [Fact]
         public void DeactivateUser_WithExistingUser_SetsLockoutFlags()
         {
-            using var context = CreateContext();
-            var service = CreateService(context);
+            var options = CreateOptions();
+            using (var context = new AppDbContext(options))
+            {
+                var service = CreateService(context);
+                context.Users.Add(new AppUser { Id = "user-1", UserName = "alice", Email = "alice@example.com", DisplayName = "Alice", LockoutEnabled = false, LockoutEnd = null });
+                context.SaveChanges();
 
-            context.Users.Add(new AppUser { Id = "user-1", UserName = "alice", Email = "alice@example.com", DisplayName = "Alice", LockoutEnabled = false, LockoutEnd = null });
-            context.SaveChanges();
+                service.DeactivateUser("user-1");
+            }
 
-            service.DeactivateUser("user-1");
-
-            var updated = service.GetUser("user-1");
+            using var verificationContext = new AppDbContext(options);
+            var updated = verificationContext.Users.Find("user-1");
             Assert.NotNull(updated);
             Assert.True(updated.LockoutEnabled);
             Assert.Equal(DateTimeOffset.MaxValue, updated.LockoutEnd);
