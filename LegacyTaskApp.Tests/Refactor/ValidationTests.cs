@@ -1,5 +1,6 @@
 using System;
 using LegacyTaskApp.Data.Context;
+using LegacyTaskApp.Data.Modern.Validation;
 using LegacyTaskApp.Data.Services;
 using LegacyTaskApp.Domain.Entities;
 using LegacyTaskApp.Domain.Enums;
@@ -22,6 +23,34 @@ namespace LegacyTaskApp.Tests.Refactor
         private static TaskManagerService CreateService()
         {
             return new TaskManagerService(CreateContext(), null);
+        }
+
+        [Fact]
+        public void ValidateTask_WithInjectedValidationService_ForwardsTaskAndReturnsResult()
+        {
+            using var context = CreateContext();
+            var validationService = new FakeTaskValidationService { TaskResult = false };
+            var service = new TaskManagerService(context, null, validationService);
+            var task = new TaskItem();
+
+            var result = service.ValidateTask(task);
+
+            Assert.False(result);
+            Assert.Same(task, validationService.ReceivedTask);
+        }
+
+        [Fact]
+        public void ValidateUser_WithInjectedValidationService_ForwardsUserAndReturnsResult()
+        {
+            using var context = CreateContext();
+            var validationService = new FakeTaskValidationService { UserResult = true };
+            var service = new TaskManagerService(context, null, validationService);
+            var user = new AppUser();
+
+            var result = service.ValidateUser(user);
+
+            Assert.True(result);
+            Assert.Same(user, validationService.ReceivedUser);
         }
 
         [Fact]
@@ -338,6 +367,29 @@ namespace LegacyTaskApp.Tests.Refactor
             var result = service.ValidateUser(user);
 
             Assert.False(result);
+        }
+
+        private sealed class FakeTaskValidationService : ITaskValidationService
+        {
+            public bool TaskResult { get; set; }
+
+            public bool UserResult { get; set; }
+
+            public TaskItem ReceivedTask { get; private set; }
+
+            public AppUser ReceivedUser { get; private set; }
+
+            public bool ValidateTask(TaskItem task)
+            {
+                ReceivedTask = task;
+                return TaskResult;
+            }
+
+            public bool ValidateUser(AppUser user)
+            {
+                ReceivedUser = user;
+                return UserResult;
+            }
         }
     }
 }
