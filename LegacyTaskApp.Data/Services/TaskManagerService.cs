@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using LegacyTaskApp.Data.Context;
+using LegacyTaskApp.Data.Modern.Reporting;
 using LegacyTaskApp.Domain.Entities;
 using LegacyTaskApp.Domain.Enums;
 using LegacyTaskApp.Domain.Services;
@@ -20,11 +20,13 @@ namespace LegacyTaskApp.Data.Services
         private readonly AppDbContext _context;
         // Pitfall (Req 11.2): also coupled to MongoDB context — mixed data-store logic in one class
         private readonly MongoDbContext _mongoContext;
+        private readonly ITaskManagerReportingService _reportingService;
 
         public TaskManagerService(AppDbContext context, MongoDbContext mongoContext)
         {
             _context      = context;
             _mongoContext = mongoContext;
+            _reportingService = new TaskManagerReportingService(context);
         }
 
         // ── Task CRUD ─────────────────────────────────────────────────────────────────
@@ -164,25 +166,7 @@ namespace LegacyTaskApp.Data.Services
 
         public string ExportTasksToCsv(string ownerId)
         {
-            var tasks = GetAllTasks(ownerId);
-            var sb    = new StringBuilder();
-
-            sb.AppendLine("Id,Title,Description,DueDate,Priority,IsCompleted,CreatedAt");
-
-            foreach (var task in tasks)
-                sb.AppendLine(BuildCsvRow(task));
-
-            return sb.ToString();
-        }
-
-        private string BuildCsvRow(TaskItem task)
-        {
-            // Pitfall: naive CSV serialization — no escaping for commas/quotes in field values
-            var dueDate     = task.DueDate.HasValue ? task.DueDate.Value.ToString("yyyy-MM-dd") : "";
-            var description = (task.Description ?? "").Replace(",", ";").Replace("\"", "'");
-            var title       = (task.Title ?? "").Replace(",", ";").Replace("\"", "'");
-
-            return $"{task.Id},{title},{description},{dueDate},{task.Priority},{task.IsCompleted},{task.CreatedAt:yyyy-MM-dd}";
+            return _reportingService.ExportTasksToCsv(ownerId);
         }
 
         // ── Dashboard Stats ───────────────────────────────────────────────────────────
@@ -190,25 +174,12 @@ namespace LegacyTaskApp.Data.Services
 
         public double GetCompletionRate(string ownerId)
         {
-            var tasks = _context.TaskItems
-                .Where(t => t.OwnerId == ownerId)
-                .ToList();
-
-            if (!tasks.Any())
-                return 0.0;
-
-            var completed = tasks.Count(t => t.IsCompleted);
-            return (double)completed / tasks.Count;
+            return _reportingService.GetCompletionRate(ownerId);
         }
 
         public int GetOverdueCount(string ownerId)
         {
-            var tasks = _context.TaskItems
-                .Where(t => t.OwnerId == ownerId && !t.IsCompleted)
-                .ToList();
-
-            // Pitfall: static call to DateHelper.IsOverdue — no abstraction
-            return tasks.Count(t => DateHelper.IsOverdue(t.DueDate));
+            return _reportingService.GetOverdueCount(ownerId);
         }
     }
 }
